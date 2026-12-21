@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Contact Us - DairyFresh</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@700&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/responsive.css">
+</head>
+
+<body data-page="contact">
+    <header id="site-header"></header>
+    <main>
+        <section class="page-hero">
+            <div class="container"><span class="eyebrow green">We are here to help</span>
+                <h1>Contact DairyFresh</h1>
+            </div>
+        </section>
+        <section class="section">
+            <div class="container contact-layout">
+                <div class="contact-info">
+                    <h2>Let’s talk</h2>
+                    <p>Questions about products, deliveries or bulk orders? Our team is ready to help.</p>
+                    <article><strong>⌕</strong>
+                        <div><strong>Phone</strong><br>+91 98765 43210</div>
+                    </article>
+                    <article><strong>✉</strong>
+                        <div><strong>Email</strong><br>hello@dairyfresh.com</div>
+                    </article>
+                    <article><strong>⌂</strong>
+                        <div><strong>Address</strong><br>Fresh Dairy Road, Pune, Maharashtra 411001</div>
+                    </article>
+                </div>
+                <form class="contact-form" id="contact-form">
+                    <h2>Send us a message</h2>
+                    <div class="field"><label>Name</label><input name="name" required></div>
+                    <div class="field"><label>Email</label><input name="email" type="email" required></div>
+                    <div class="field"><label>Phone</label><input name="phone"></div>
+                    <div class="field"><label>Message</label><textarea name="message" rows="5" required></textarea>
+                    </div><button class="btn btn-primary" type="submit">Send message</button>
+                </form>
+            </div>
+        </section>
+    </main>
+    <footer id="site-footer"></footer>
+    <div id="toast"></div>
+    <script src="../js/api.js"></script>
+    <script src="../js/main.js"></script>
+    <script>
+        document.getElementById('contact-form').onsubmit = async e => { e.preventDefault(); try { const body = Object.fromEntries(new FormData(e.currentTarget)); await DairyAPI.request('/contact', { method: 'POST', body: JSON.stringify(body) }); showToast('Thank you! We received your message.'); e.currentTarget.reset(); } catch (error) { showToast(error.message) } };
+    </script>
+</body>
+
+</html>

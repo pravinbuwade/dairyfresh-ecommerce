@@ -1,0 +1,12 @@
+const router = require('express').Router();
+const controller = require('../controllers/cartController');
+const { protect } = require('../middleware/authMiddleware');
+router.use(protect);
+router.get('/', controller.getCart);
+router.post('/items', controller.addItem);
+router.put('/items/:itemId', controller.updateItem);
+router.delete('/items/:itemId', controller.removeItem);
+router.post('/coupon', controller.applyCoupon);
+router.get('/wishlist', controller.getWishlist);
+router.post('/wishlist/:productId', controller.toggleWishlist);
+module.exports = router;
