@@ -1,0 +1,5 @@
+server/.env
+server/.env.*
+!server/.env.example
+.env
+.env.*
