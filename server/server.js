@@ -29,6 +29,7 @@ const ensureDatabaseConnection = () => {
 };
 
 app.use('/api', async (req, res, next) => {
+  if (!process.env.MONGODB_URI) return next();
   try {
     await ensureDatabaseConnection();
     next();
