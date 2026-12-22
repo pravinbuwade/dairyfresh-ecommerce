@@ -16,6 +16,27 @@ app.use(express.json({ limit: '2mb' }));
 app.use(cookieParser());
 app.use(mongoSanitize());
 
+let databasePromise;
+
+const ensureDatabaseConnection = () => {
+  if (!databasePromise) {
+    databasePromise = connectDB().catch(error => {
+      databasePromise = undefined;
+      throw error;
+    });
+  }
+  return databasePromise;
+};
+
+app.use(async (req, res, next) => {
+  try {
+    await ensureDatabaseConnection();
+    next();
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+});
+
 app.use('/api/auth', require('./routes/authRoutes'));
 app.use('/api/products', require('./routes/productRoutes'));
 app.use('/api/categories', require('./routes/categoryRoutes'));
@@ -29,9 +50,13 @@ app.use(notFound);
 app.use(errorHandler);
 
 const port = process.env.PORT || 5000;
-connectDB().then(() => {
-  app.listen(port, () => console.log(`DairyFresh API running on http://localhost:${port}`));
-}).catch(error => {
-  console.error('Database connection failed:', error.message);
-  process.exit(1);
-});
+if (require.main === module) {
+  ensureDatabaseConnection().then(() => {
+    app.listen(port, () => console.log(`DairyFresh API running on http://localhost:${port}`));
+  }).catch(error => {
+    console.error('Database connection failed:', error.message);
+    process.exit(1);
+  });
+}
+
+module.exports = app;
