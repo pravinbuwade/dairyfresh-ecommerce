@@ -4,7 +4,17 @@ const Product = require('../models/Product');
 const Coupon = require('../models/Coupon');
 
 const crypto = require('crypto');
+const fallbackCommerce = require('../data/fallbackCommerce');
 exports.createOrder = async (req, res) => {
+  if (!process.env.MONGODB_URI) {
+    const address = req.body.address;
+    if (!address?.fullName || !address?.phone || !address?.street || !address?.city || !address?.state || !address?.pinCode) {
+      return res.status(400).json({ message: 'Complete delivery address is required' });
+    }
+    const result = fallbackCommerce.createOrder(req.user._id, address);
+    if (result.error) return res.status(result.status).json({ message: result.error });
+    return res.status(201).json(result);
+  }
   const cart = await Cart.findOne({ user: req.user._id }).populate('items.product');
   if (!cart || !cart.items.length) return res.status(400).json({ message: 'Cart is empty' });
   const address = req.body.address;
@@ -41,15 +51,26 @@ exports.createOrder = async (req, res) => {
   res.status(201).json({ order });
 };
 exports.myOrders = async (req, res) => {
+  if (!process.env.MONGODB_URI) return res.json({ orders: fallbackCommerce.getOrders(req.user._id) });
   const orders = await Order.find({ user: req.user._id }).populate('items.product', 'name slug images').sort('-createdAt');
   res.json({ orders });
 };
 exports.getOrder = async (req, res) => {
+  if (!process.env.MONGODB_URI) {
+    const order = fallbackCommerce.getOrder(req.user._id, req.params.id);
+    if (!order) return res.status(404).json({ message: 'Order not found' });
+    return res.json({ order });
+  }
   const order = await Order.findOne({ orderId: req.params.id, user: req.user._id }).populate('items.product', 'name slug images');
   if (!order) return res.status(404).json({ message: 'Order not found' });
   res.json({ order });
 };
 exports.cancelOrder = async (req, res) => {
+  if (!process.env.MONGODB_URI) {
+    const result = fallbackCommerce.cancelOrder(req.user._id, req.params.id);
+    if (result.error) return res.status(result.status).json({ message: result.error });
+    return res.json(result);
+  }
   const order = await Order.findOne({ orderId: req.params.id, user: req.user._id });
   if (!order) return res.status(404).json({ message: 'Order not found' });
   if (!['Pending', 'Confirmed'].includes(order.status)) return res.status(400).json({ message: 'This order can no longer be cancelled' });
