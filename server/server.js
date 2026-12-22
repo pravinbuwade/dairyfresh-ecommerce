@@ -53,12 +53,16 @@ app.use(errorHandler);
 
 const port = process.env.PORT || 5000;
 if (require.main === module) {
-  ensureDatabaseConnection().then(() => {
-    app.listen(port, () => console.log(`DairyFresh API running on http://localhost:${port}`));
-  }).catch(error => {
-    console.error('Database connection failed:', error.message);
-    process.exit(1);
-  });
+  if (process.env.MONGODB_URI) {
+    ensureDatabaseConnection().then(() => {
+      app.listen(port, () => console.log(`DairyFresh API running on http://localhost:${port}`));
+    }).catch(error => {
+      console.error('Database connection failed:', error.message);
+      process.exit(1);
+    });
+  } else {
+    app.listen(port, () => console.log(`DairyFresh fallback server running on http://localhost:${port}`));
+  }
 }
 
 module.exports = app;

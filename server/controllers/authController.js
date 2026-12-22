@@ -1,6 +1,7 @@
 const User = require('../models/User');
 const generateToken = require('../utils/generateToken');
 const crypto = require('crypto');
+const fallbackUsers = require('../data/fallbackUsers');
 
 const setAuthCookie = (res, token) => res.cookie('token', token, {
   httpOnly: true,
@@ -18,6 +19,17 @@ exports.register = async (req, res) => {
   if (!name || !email || !phone || !password) return res.status(400).json({ message: 'All fields are required' });
   if (password.length < 8) return res.status(400).json({ message: 'Password must be at least 8 characters' });
   if (password !== confirmPassword) return res.status(400).json({ message: 'Passwords do not match' });
+  if (!process.env.MONGODB_URI) {
+    const normalizedEmail = email.toLowerCase().trim();
+    if (fallbackUsers.findByEmail(normalizedEmail)) {
+      return res.status(409).json({ message: 'An account already exists with this email' });
+    }
+    const user = await fallbackUsers.createUser({ name, email: normalizedEmail, phone, password });
+    if (!user) return res.status(409).json({ message: 'An account already exists with this email' });
+    const token = generateToken(user._id);
+    setAuthCookie(res, token);
+    return res.status(201).json({ token, user: publicUser(user) });
+  }
   if (await User.findOne({ email: email.toLowerCase().trim() })) {
     return res.status(409).json({ message: 'An account already exists with this email' });
   }
@@ -29,6 +41,15 @@ exports.register = async (req, res) => {
 exports.login = async (req, res) => {
   const { email, password } = req.body;
   if (!email || !password) return res.status(400).json({ message: 'Email and password are required' });
+  if (!process.env.MONGODB_URI) {
+    const user = fallbackUsers.findByEmail(email);
+    if (!user || !(await fallbackUsers.comparePassword(user, password))) {
+      return res.status(401).json({ message: 'Invalid email or password' });
+    }
+    const token = generateToken(user._id);
+    setAuthCookie(res, token);
+    return res.json({ token, user: publicUser(user) });
+  }
   const user = await User.findOne({ email: email.toLowerCase().trim() }).select('+password');
   if (!user || !(await user.comparePassword(password))) {
     return res.status(401).json({ message: 'Invalid email or password' });
@@ -47,10 +68,19 @@ exports.updateProfile = async (req, res) => {
   if (name) req.user.name = name;
   if (phone) req.user.phone = phone;
   if (Array.isArray(addresses)) req.user.addresses = addresses;
-  await req.user.save();
+  if (process.env.MONGODB_URI) await req.user.save();
   res.json({ user: publicUser(req.user) });
 };
 exports.changePassword = async (req, res) => {
+  if (!process.env.MONGODB_URI) {
+    const { currentPassword, password } = req.body;
+    if (!currentPassword || !(await fallbackUsers.comparePassword(req.user, currentPassword))) {
+      return res.status(400).json({ message: 'Current password is incorrect' });
+    }
+    if (!password || password.length < 8) return res.status(400).json({ message: 'New password must be at least 8 characters' });
+    req.user.passwordHash = await require('bcryptjs').hash(password, 12);
+    return res.json({ message: 'Password changed successfully' });
+  }
   const { currentPassword, password } = req.body;
   const user = await User.findById(req.user._id).select('+password');
   if (!currentPassword || !(await user.comparePassword(currentPassword))) {
