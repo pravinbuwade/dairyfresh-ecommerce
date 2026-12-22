@@ -28,7 +28,7 @@ const ensureDatabaseConnection = () => {
   return databasePromise;
 };
 
-app.use(async (req, res, next) => {
+app.use('/api', async (req, res, next) => {
   try {
     await ensureDatabaseConnection();
     next();
@@ -36,7 +36,6 @@ app.use(async (req, res, next) => {
     res.status(500).json({ message: error.message });
   }
 });
-
 app.use('/api/auth', require('./routes/authRoutes'));
 app.use('/api/products', require('./routes/productRoutes'));
 app.use('/api/categories', require('./routes/categoryRoutes'));
